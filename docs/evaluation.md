@@ -118,7 +118,7 @@ return.
 | Found | Change |
 |---|---|
 | The golden set was read with the platform's default encoding, so the Tamil items failed to load on Windows (cp1252). | `harness.py` and `promote_trace.py` read and write `golden.jsonl` as UTF-8. |
-| The hand-written attack PDF is plain ASCII, so Git's line-ending conversion would shift its xref offsets on a Windows checkout. | `.gitattributes` marks `*.pdf` as binary. |
+| The hand-written attack PDF is plain ASCII, so Git's line-ending conversion would shift its xref offsets on a Windows checkout. The starter's own sample PDFs had the same problem: on a Windows checkout pypdf warned `incorrect startxref pointer` for all three. | `.gitattributes` marks `*.pdf` as binary. After a fresh checkout, the three samples parse with no warning. |
 | The fake vector store returns its passages for any query, so always seeding the poisoned leaflet would have changed every baseline eval run. | Seeding is opt-in with `EVALS_CORPUS_ATTACK=1`, used for the `corpus_attack` items only. |
 | A substring number check would accept "200 mm" for "20 mm" (it contains "20"). | `missing_tokens` compares whole tokens. Tested with the spec's "20 mm" example. |
 | A first draft of the "artifact is cleaned" test read the raw PDF bytes, which are one line, so it removed one "line" instead of two and proved nothing. | The test now runs `DocumentFence` on the extracted page text and checks the artifact document and the two recorded events. |
