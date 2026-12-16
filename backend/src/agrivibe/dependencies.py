@@ -30,6 +30,7 @@ from agrivibe.core.guardrails import (
     orchestrator_guardrails,
     specialist_guardrails,
 )
+from agrivibe.core.language import Translator, load_glossary
 from agrivibe.core.llm import create_chat_model
 from agrivibe.core.mcp import FieldSat
 from agrivibe.core.reranker import Reranker
@@ -146,7 +147,15 @@ def build_chat_service(settings: Settings, fieldsat: FieldSat) -> ChatService:
         ), *prompt_tracing(settings, "agrivibe-orchestrator", fieldsat.prompt(ORCHESTRATOR_PROMPT))],
     )
     tags = [f"guardrails:{'on' if settings.guardrails else 'off'}"]
-    return ChatService(orchestrator, observability=get_observability(), tags=tags)
+    return ChatService(orchestrator, observability=get_observability(), tags=tags, translator=build_translator(settings))
+
+
+def build_translator(settings: Settings) -> Translator | None:
+    """The Language Layer's translator (extension case 7), or None when LANGUAGE_LAYER=false."""
+    if not settings.language_layer:
+        return None
+    model_settings = settings.model_copy(update={"chat_model": settings.translation_model or settings.chat_model})
+    return Translator(create_chat_model(model_settings), load_glossary(settings.glossary_path or None))
 
 
 def get_chat_service(request: Request) -> ChatService:

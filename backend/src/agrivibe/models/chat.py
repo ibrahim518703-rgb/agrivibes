@@ -1,6 +1,6 @@
 """Bodies for POST /chat."""
 
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -56,6 +56,16 @@ class ChatResponse(BaseModel):
     guardrails: list[str] = Field(
         default_factory=list,
         description="Guardrails that fired on this turn, and tool_error when a tool failed (Lesson 3).",
+    )
+    language: Literal["en", "ta"] = Field(
+        default="en", description="The language detected in the farmer's message (English when unsure)."
+    )
+    translation: Literal["not_needed", "translated", "english_fallback"] = Field(
+        default="not_needed",
+        description=(
+            "translated: the agents ran in English and the answer was translated back. english_fallback: the "
+            "translation failed or changed a number or field ID, so the English answer is returned with a note."
+        ),
     )
 
 
