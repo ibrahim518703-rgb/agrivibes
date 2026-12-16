@@ -163,3 +163,21 @@ def fake_fieldsat() -> FastMCP:
 async def load_fake_fieldsat() -> FieldSat:
     """The fake server's tools and instructions, read by the app's own load_fieldsat."""
     return await load_fieldsat(fake_fieldsat())
+
+
+class FakeTranslator:
+    """Stands in for the Language Layer's translation model: looks each text up in a table, records every call.
+
+    `fail=True` makes every call raise, like an unreachable translation API.
+    """
+
+    def __init__(self, table: dict[str, str] | None = None, fail: bool = False):
+        self.table = table or {}
+        self.fail = fail
+        self.calls: list[tuple[str, str, str]] = []
+
+    async def translate(self, text, source, target, config=None):
+        self.calls.append((source, target, text))
+        if self.fail:
+            raise ConnectionError("translation API unreachable")
+        return self.table[text]
