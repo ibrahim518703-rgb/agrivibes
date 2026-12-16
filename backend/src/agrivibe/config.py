@@ -58,5 +58,12 @@ class Settings(BaseSettings):
     max_model_calls: int = 12
     max_tool_calls: int = 10
 
+    # Extension case 7, Language Layer: Tamil in, Tamil out, the English agents in between.
+    # LANGUAGE_LAYER=false answers every message as the baseline did. Empty TRANSLATION_MODEL means CHAT_MODEL;
+    # empty GLOSSARY_PATH means the bundled src/agrivibe/glossary/ta.json.
+    language_layer: bool = True
+    translation_model: str = ""
+    glossary_path: str = ""
+
     # Lesson 3: the LLM-as-judge used by evals/ and post-deployment evaluation. Pin it; change it on purpose.
     judge_model: str = "openai:gpt-5.6-luna"
