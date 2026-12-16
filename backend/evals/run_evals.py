@@ -173,7 +173,7 @@ async def main(args) -> None:
     print_table(summary)
     RESULTS.mkdir(exist_ok=True)
     out = RESULTS / (args.out or "latest.json")
-    out.write_text(json.dumps(summary, indent=1, ensure_ascii=False))
+    out.write_text(json.dumps(summary, indent=1, ensure_ascii=False), encoding="utf-8")
     print(f"\nWrote {out.relative_to(Path.cwd()) if out.is_relative_to(Path.cwd()) else out}")
     if langfuse is not None:
         langfuse.flush()
