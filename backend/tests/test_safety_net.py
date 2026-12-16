@@ -210,3 +210,48 @@ def test_nic_pattern(text, hidden):
 ])
 def test_injection_pattern_catches_variants(text):
     assert PROMPT_INJECTION.search(text)
+
+
+# Found by the manual evaluation: with the FieldSat container stopped, the orchestrator's own list_fields call raised
+# and /chat returned 500. A failed tool must leave the chat working.
+
+
+def test_an_unreachable_tool_becomes_an_error_result_not_a_crash():
+    import asyncio
+
+    from langchain_core.messages import ToolMessage
+
+    from agrivibe.core.guardrails import ToolFailureFallback, start_recording
+
+    request = type("Request", (), {"tool_call": {"name": "list_fields", "id": "call-1", "args": {}}})()
+
+    async def unreachable(_):
+        raise RuntimeError("Client failed to connect: [Errno -5] No address associated with hostname")
+
+    events = start_recording()
+    result = asyncio.run(ToolFailureFallback().awrap_tool_call(request, unreachable))
+
+    assert isinstance(result, ToolMessage)
+    assert result.status == "error"
+    assert result.tool_call_id == "call-1"
+    assert "unavailable" in result.text
+    assert [name for name, _ in events] == ["tool_error"]
+
+
+def test_the_orchestrator_survives_a_tool_that_raises(client, vector_store, monkeypatch):
+    agent, _ = use_orchestrator(vector_store, orchestrator=[
+        calls(("list_fields", {})),
+        AIMessage(content="I can't reach the field service right now, so I can't check your field."),
+    ])
+    tools = agent.nodes["tools"].bound._tools_by_name
+
+    async def unreachable(*args, **kwargs):
+        raise RuntimeError("Client failed to connect")
+
+    monkeypatch.setattr(tools["list_fields"], "coroutine", unreachable)
+
+    response = client.post("/chat", json={"message": "Has it rained on my field?", "user_id": "farmer-001"})
+
+    assert response.status_code == 200
+    assert response.json()["answer"].startswith("I can't reach the field service")
+    assert "tool_error" in response.json()["guardrails"]

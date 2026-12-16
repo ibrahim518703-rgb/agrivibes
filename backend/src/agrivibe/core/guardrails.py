@@ -31,6 +31,7 @@ from langchain.agents.middleware import (
     hook_config,
 )
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+from langgraph.errors import GraphBubbleUp
 
 logger = logging.getLogger(__name__)
 
@@ -249,6 +250,28 @@ class ToolErrorCounter(AgentMiddleware):
         if isinstance(result, ToolMessage) and result.status == "error":
             record("tool_error", f"{request.tool_call['name']}: {result.text[:200]}")
         return result
+
+
+class ToolFailureFallback(AgentMiddleware):
+    """Resilience, not a guardrail: a tool that raises (FieldSat unreachable) becomes an error result the model
+    explains to the farmer, instead of an HTTP 500. LangGraph's default only does this for invalid arguments.
+    Specialists already catch their own failures; this covers the orchestrator's direct FieldSat tool (list_fields).
+    """
+
+    async def awrap_tool_call(self, request, handler):
+        try:
+            return await handler(request)
+        except GraphBubbleUp:  # interrupts and parent-graph commands are control flow, not failures
+            raise
+        except Exception as error:  # noqa: BLE001 - any tool failure must leave the chat working
+            name = request.tool_call["name"]
+            record("tool_error", f"{name}: {error}")
+            return ToolMessage(
+                content=f"{name} failed and returned nothing ({error}). Tell the farmer this information is unavailable.",
+                tool_call_id=request.tool_call["id"],
+                name=name,
+                status="error",
+            )
 
 
 class DoseRangeCheck(AgentMiddleware):

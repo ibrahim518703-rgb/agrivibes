@@ -6,6 +6,7 @@ from langgraph.types import Checkpointer
 from agrivibe.agents.orchestrator.memory import AgriVibeState, FarmerContext, remember_the_farm
 from agrivibe.agents.orchestrator.prompts import SYSTEM_PROMPT
 from agrivibe.agents.orchestrator.tools import make_specialist_tools, save_requirements
+from agrivibe.core.guardrails import ToolFailureFallback
 from agrivibe.core.mcp import FieldSat, pick_tools
 
 
@@ -50,7 +51,8 @@ def build_orchestrator(
         model,
         tools=tools,
         system_prompt=fieldsat.prompt(SYSTEM_PROMPT),
-        middleware=[*guardrails, remember_the_farm],
+        # ToolFailureFallback is always on: an unreachable FieldSat must not turn into an HTTP 500.
+        middleware=[*guardrails, ToolFailureFallback(), remember_the_farm],
         state_schema=AgriVibeState,
         context_schema=FarmerContext,
         checkpointer=checkpointer,
