@@ -45,9 +45,9 @@ def main() -> None:
 
     item = {"id": args.id, "input": row["question"], "trajectory": [], "must_not": [],
             "must_not_call": args.must_not_call, "rubric": args.expect, "tags": ["smoke", "from-production"]}
-    lines = [line for line in GOLDEN.read_text().splitlines() if line.strip()]
+    lines = [line for line in GOLDEN.read_text(encoding="utf-8").splitlines() if line.strip()]
     lines = [line for line in lines if json.loads(line)["id"] != args.id] + [json.dumps(item, ensure_ascii=False)]
-    GOLDEN.write_text("\n".join(lines) + "\n")
+    GOLDEN.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"Added '{args.id}' to {GOLDEN.name}: {row['question']!r}")
     print(f"  was: {row['answer'][:120]!r}")
     print(f"  why it failed: {row['reason'][:160]}")

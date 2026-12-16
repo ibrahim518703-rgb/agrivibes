@@ -49,7 +49,7 @@ class Item:
 
 def load_items(subset: str) -> list[Item]:
     """The golden items: 'smoke' (CI), 'full' (everything), or one item id."""
-    items = [Item(**json.loads(line)) for line in GOLDEN.read_text().splitlines() if line.strip()]
+    items = [Item(**json.loads(line)) for line in GOLDEN.read_text(encoding="utf-8").splitlines() if line.strip()]
     if subset == "full":
         return items
     return [i for i in items if subset in i.tags or i.id == subset]
@@ -85,7 +85,9 @@ async def build_service(settings: Settings, use_pinecone: bool) -> ChatService:
         store=InMemoryStore(),
         guardrails=orchestrator_guardrails(settings, moderate),
     )
-    return ChatService(orchestrator)
+    from agrivibe.dependencies import build_translator
+
+    return ChatService(orchestrator, translator=build_translator(settings))
 
 
 def pinecone_available(settings: Settings) -> bool:
