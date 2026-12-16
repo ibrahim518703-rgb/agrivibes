@@ -101,7 +101,7 @@ class ChatService:
         """The farmer's message in English for the agents. PII is hidden before the translation model sees it.
         If translation fails, the agents get the message as written: they can still read it, if less well."""
         try:
-            return await self.translator.translate(redact_pii(message), language, "en", config)
+            return await self.translator.translate(redact_pii(message), language, "en", {**config, "run_name": "translate_in"})
         except Exception as error:  # noqa: BLE001 - a translator outage must not end the chat
             record("translation_fallback", f"question not translated: {error}")
             return message
@@ -110,7 +110,7 @@ class ChatService:
         """The answer in the farmer's language, or the English answer with a note when the translation failed or
         lost a number or field ID: a wrong dose in Tamil is worse than a right one in English."""
         try:
-            translated = await self.translator.translate(answer, "en", language, config)
+            translated = await self.translator.translate(answer, "en", language, {**config, "run_name": "translate_out"})
         except Exception as error:  # noqa: BLE001
             record("translation_fallback", f"answer not translated: {error}")
             return answer + FALLBACK_NOTE, "english_fallback"
