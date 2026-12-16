@@ -3,6 +3,8 @@
 A multi-agent advisory assistant for paddy farmers in Sri Lanka: a FastAPI backend with an orchestrator and four
 specialist agents, a Gradio frontend, and the FieldSat MCP server for weather and satellite evidence.
 
+**Demo video:** <https://drive.google.com/file/d/1pTpYlGHJ09IMjUR_7amdbOiYgmtUmR9J/view?usp=sharing>
+
 This fork adds two extension cases:
 
 - **Safety Net (case 3).** Refuses prompt tricks, hides NIC and phone numbers in answers, logs and traces, and
