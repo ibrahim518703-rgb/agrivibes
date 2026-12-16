@@ -1,0 +1,2 @@
+# Hand-written PDFs are plain ASCII: keep their bytes (xref offsets) exactly as written.
+*.pdf binary
